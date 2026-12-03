@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
@@ -105,10 +105,6 @@
     </main>
 
     <script>
-        function wgT(key, fallback) {
-            return fallback;
-        }
-
         document.addEventListener('DOMContentLoaded', function() {
             let generatedWords = [];
             const syllablePattern = document.getElementById('syllablePattern');
@@ -144,7 +140,7 @@
             exportBtn.addEventListener('click', function() {
                 const content = generatedWords.join('\n');
                 if (!content) {
-                    alert(wgT('wg.alertNoWords', '请先生成一些词语！'));
+                    alert('请先生成一些词语！');
                     return;
                 }
                 const blob = new Blob([content], { type: 'text/plain' });
@@ -163,7 +159,7 @@
             function generateWords() {
                 const pattern = syllablePattern.value.trim();
                 if (!pattern) {
-                    alert(wgT('wg.alertNoPattern', '请输入音节结构'));
+                    alert('请输入音节结构');
                     return;
                 }
                 const consonants = document.getElementById('consonants').value.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
@@ -176,7 +172,7 @@
                 for (const syllable of syllables) {
                     for (const char of syllable) {
                         if (!phonemeMap[char] || phonemeMap[char].length === 0) {
-                            alert(wgT('wg.alertNoPhoneme', '符号 "{char}" 没有配置备选音位').replace('{char}', char));
+                            alert('符号 "' + char + '" 没有配置备选音位');
                             return;
                         }
                     }

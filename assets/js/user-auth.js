@@ -45,15 +45,19 @@ document.addEventListener('DOMContentLoaded', function() {
     let currentUser = null;
     let editingWordId = null;
 
-    function ucT(key, fallback) {
-        return fallback;
+    // 写入 session 的用户对象：剔除密码，避免明文密码停留在浏览器存储中
+    function toSessionUser(user) {
+        if (!user) return null;
+        const copy = Object.assign({}, user);
+        delete copy.password;
+        return copy;
     }
-
+    
     function refreshAddButton() {
         if (editingWordId !== null) {
-            addWordBtn.textContent = ucT('uc.updateBtn', '更新词条');
+            addWordBtn.textContent = '更新词条';
         } else {
-            addWordBtn.textContent = ucT('uc.addBtn', '添加词条');
+            addWordBtn.textContent = '添加词条';
         }
     }
     
@@ -89,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 } else if (tab === 'dictionary' && currentUser) {
                     showDictionarySection();
                 } else if (tab === 'dictionary' && !currentUser) {
-                    alert(ucT('uc.alertLoginRequired', '请先登录以访问词库管理功能'));
+                    alert('请先登录以访问词库管理功能');
                     document.querySelector('[data-tab="auth"]').click();
                 }
             });
@@ -158,20 +162,20 @@ document.addEventListener('DOMContentLoaded', function() {
         let isValid = true;
         
         if (!validateNickname(nickname)) {
-            showError(regNickname, regNicknameError, ucT('uc.errNicknameRule', '昵称至少需要2个字符，最多20个字符，且不能包含特殊字符'));
+            showError(regNickname, regNicknameError, '昵称至少需要2个字符，最多20个字符，且不能包含特殊字符');
             isValid = false;
         } else if (isNicknameTaken(nickname)) {
-            showError(regNickname, regNicknameError, ucT('uc.errNicknameTaken', '该昵称已被占用，请选择其他昵称'));
+            showError(regNickname, regNicknameError, '该昵称已被占用，请选择其他昵称');
             isValid = false;
         }
         
         if (!validatePassword(password)) {
-            showError(regPassword, regPasswordError, ucT('uc.errPwdShort', '密码至少需要6个字符'));
+            showError(regPassword, regPasswordError, '密码至少需要6个字符');
             isValid = false;
         }
         
         if (password !== confirmPassword) {
-            showError(regConfirmPassword, regConfirmError, ucT('uc.errPwdMismatch', '两次输入的密码不一致'));
+            showError(regConfirmPassword, regConfirmError, '两次输入的密码不一致');
             isValid = false;
         }
         
@@ -194,7 +198,7 @@ document.addEventListener('DOMContentLoaded', function() {
         // 自动登录新用户
         setTimeout(() => {
             currentUser = newUser;
-            sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+            sessionStorage.setItem('currentUser', JSON.stringify(toSessionUser(currentUser)));
             showDictionarySection();
             document.querySelector('[data-tab="dictionary"]').click();
         }, 1000);
@@ -210,7 +214,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // 验证输入
         if (!nickname) {
-            showError(loginNickname, loginNicknameError, ucT('uc.errNicknameEmpty', '请输入昵称'));
+            showError(loginNickname, loginNicknameError, '请输入昵称');
             return;
         }
         
@@ -220,16 +224,16 @@ document.addEventListener('DOMContentLoaded', function() {
         
         if (!user) {
             if (!registeredUsers.some(u => u.nickname === nickname)) {
-                showError(loginNickname, loginNicknameError, ucT('uc.errUserNotExist', '用户不存在'));
+                showError(loginNickname, loginNicknameError, '用户不存在');
             } else {
-                showError(loginPassword, loginPasswordError, ucT('uc.errWrongPassword', '密码不正确'));
+                showError(loginPassword, loginPasswordError, '密码不正确');
             }
             return;
         }
         
         // 登录成功
         currentUser = user;
-        sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+        sessionStorage.setItem('currentUser', JSON.stringify(toSessionUser(currentUser)));
         loginSuccess.style.display = 'block';
         
         setTimeout(() => {
@@ -242,6 +246,10 @@ document.addEventListener('DOMContentLoaded', function() {
     function handleLogout() {
         currentUser = null;
         sessionStorage.removeItem('currentUser');
+        // 退出登录时清理编辑状态与表单，避免影响下一个登录的账号
+        editingWordId = null;
+        clearWordForm();
+        hideAllMessages();
         showAuthSection();
         document.querySelector('[data-tab="auth"]').click();
     }
@@ -253,7 +261,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const pronunciation = pronunciationInput.value.trim();
         
         if (!word || !definition) {
-            alert(ucT('uc.alertWordRequired', '词语和定义不能为空'));
+            alert('词语和定义不能为空');
             return;
         }
         
@@ -277,7 +285,7 @@ document.addEventListener('DOMContentLoaded', function() {
         addSuccess.style.display = 'block';
         setTimeout(() => {
             addSuccess.style.display = 'none';
-            clearWordForm();
+            if (editingWordId === null) clearWordForm();
             loadUserDictionary(); // 刷新词库列表
         }, 2000);
     }
@@ -290,7 +298,7 @@ document.addEventListener('DOMContentLoaded', function() {
         wordsContainer.innerHTML = '';
         
         if (dictionary.length === 0) {
-            wordsContainer.innerHTML = '<p>' + ucT('uc.emptyDict', '您的词库是空的。添加一些词条开始吧！') + '</p>';
+            wordsContainer.innerHTML = '<p>您的词库是空的。添加一些词条开始吧！</p>';
             return;
         }
         
@@ -305,11 +313,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     <strong>${escapeHtml(wordObj.word)}</strong>
                     ${wordObj.pronunciation ? `<em>/${wordObj.pronunciation}/</em>` : ''}
                     <p>${escapeHtml(wordObj.definition)}</p>
-                    <small>${ucT('uc.addedAt', '添加于:')} ${new Date(wordObj.dateAdded).toLocaleString()}</small>
+                    <small>添加于: ${new Date(wordObj.dateAdded).toLocaleString()}</small>
                 </div>
                 <div class="actions">
-                    <button class="btn" onclick="editWord('${wordObj.id}')">${ucT('uc.editBtn', '编辑')}</button>
-                    <button class="btn btn-danger" onclick="deleteWord('${wordObj.id}')">${ucT('uc.deleteBtn', '删除')}</button>
+                    <button class="btn" onclick="editWord('${wordObj.id}')">编辑</button>
+                    <button class="btn btn-danger" onclick="deleteWord('${wordObj.id}')">删除</button>
                 </div>
             `;
             wordsContainer.appendChild(wordItem);
@@ -318,13 +326,19 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // 删除词条
     function deleteWord(wordId) {
-        if (!confirm(ucT('uc.confirmDelete', '确定要删除这个词条吗？'))) return;
+        if (!confirm('确定要删除这个词条吗？')) return;
         
         // 从当前用户词库中移除词条
         currentUser.dictionary = currentUser.dictionary.filter(w => w.id != wordId);
         
         // 保存更新后的用户数据
         updateUserDictionary(currentUser.nickname, currentUser.dictionary);
+        
+        // 若正在编辑的正是被删除的词条，退出编辑模式
+        if (editingWordId !== null && editingWordId == wordId) {
+            editingWordId = null;
+            clearWordForm();
+        }
         
         // 刷新词库列表
         loadUserDictionary();
@@ -335,23 +349,20 @@ document.addEventListener('DOMContentLoaded', function() {
         const wordObj = currentUser.dictionary.find(w => w.id == wordId);
         if (!wordObj) return;
         
-        // 将词条信息填入表单
+        // 将词条信息填入表单；原词条仍保留在词库中，点击"更新词条"后才被替换
         wordInput.value = wordObj.word;
         definitionInput.value = wordObj.definition;
         pronunciationInput.value = wordObj.pronunciation || '';
         
-        // 从词库中移除原词条
-        currentUser.dictionary = currentUser.dictionary.filter(w => w.id != wordId);
-        
-        // 保存更新后的用户数据
-        updateUserDictionary(currentUser.nickname, currentUser.dictionary);
-        
-        // 刷新词库列表
-        loadUserDictionary();
-        
         // 进入编辑模式
         editingWordId = wordId;
         refreshAddButton();
+        
+        // 定位到表单，便于直接修改
+        wordInput.focus();
+        if (wordInput.scrollIntoView) {
+            wordInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
     }
     
     // 更新词条（在编辑模式下保存更改）
@@ -365,20 +376,26 @@ document.addEventListener('DOMContentLoaded', function() {
             return;
         }
         
+        currentUser.dictionary = currentUser.dictionary || [];
+
+        // 定位原词条，保留原 ID 与添加时间，就地替换
+        const index = currentUser.dictionary.findIndex(w => w.id == wordId);
+        const original = index !== -1 ? currentUser.dictionary[index] : null;
+
         // 创建更新后的词条对象
         const updatedWord = {
             id: wordId, // 使用原来的ID
             word: word,
             definition: definition,
             pronunciation: pronunciation,
-            dateAdded: new Date().toISOString()
+            dateAdded: original ? original.dateAdded : new Date().toISOString()
         };
-        
-        // 添加到当前用户的词库
-        currentUser.dictionary = currentUser.dictionary || [];
-        // 如果已有相同ID的词条，先移除它
-        currentUser.dictionary = currentUser.dictionary.filter(w => w.id != wordId);
-        currentUser.dictionary.push(updatedWord);
+
+        if (index !== -1) {
+            currentUser.dictionary[index] = updatedWord;
+        } else {
+            currentUser.dictionary.push(updatedWord);
+        }
         
         // 保存更新后的用户数据
         updateUserDictionary(currentUser.nickname, currentUser.dictionary);
@@ -391,18 +408,20 @@ document.addEventListener('DOMContentLoaded', function() {
         addSuccess.style.display = 'block';
         setTimeout(() => {
             addSuccess.style.display = 'none';
-            clearWordForm();
+            if (editingWordId === null) clearWordForm();
             loadUserDictionary(); // 刷新词库列表
         }, 2000);
     }
     
 
     
-    // 清空词条表单
+    // 清空词条表单（同时退出编辑模式）
     function clearWordForm() {
         wordInput.value = '';
         definitionInput.value = '';
         pronunciationInput.value = '';
+        editingWordId = null;
+        refreshAddButton();
     }
     
     // 工具函数
@@ -427,7 +446,7 @@ document.addEventListener('DOMContentLoaded', function() {
         const confirmPassword = regConfirmPassword.value;
         
         if (password !== confirmPassword) {
-            showError(regConfirmPassword, regConfirmError, ucT('uc.errPwdMismatch', '两次输入的密码不一致'));
+            showError(regConfirmPassword, regConfirmError, '两次输入的密码不一致');
             return false;
         } else {
             hideError(regConfirmPassword, regConfirmError);
@@ -456,7 +475,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             // 同时更新当前会话中的用户数据
             currentUser.dictionary = dictionary;
-            sessionStorage.setItem('currentUser', JSON.stringify(currentUser));
+            sessionStorage.setItem('currentUser', JSON.stringify(toSessionUser(currentUser)));
         }
     }
     
@@ -491,14 +510,6 @@ document.addEventListener('DOMContentLoaded', function() {
         };
         return text.replace(/[&<>"']/g, m => map[m]);
     }
-    
-    // 语言切换后刷新动态内容
-    document.addEventListener('i18n:changed', function () {
-        refreshAddButton();
-        if (currentUser) {
-            loadUserDictionary();
-        }
-    });
 
     // 全局函数供HTML调用
     window.deleteWord = deleteWord;
